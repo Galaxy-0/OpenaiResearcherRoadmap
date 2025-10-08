@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI 公司软件基础设施｜一页纸清单（按 OpenAI Preparation 思路）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --fg:#0b1221;
+    --muted:#58627a;
+    --accent:#1e88e5;
+    --bg:#ffffff;
+    --border:#e5e7eb;
+  }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.25;
+    margin: 0;
+    padding: 18px;
+    font-size: 13px;
+  }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  h2 { font-size: 15px; margin: 12px 0 6px; border-bottom:1px solid var(--border); padding-bottom:4px;}
+  h3 { font-size: 13.5px; margin: 10px 0 4px; }
+  p, li { margin: 3px 0; }
+  .tag { display:inline-block; font-size:11px; padding:2px 6px; border-radius:6px; background:#eef6ff; color:#135fad; margin-left:6px;}
+  .grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card { border:1px solid var(--border); border-radius:10px; padding:10px; }
+  .muted { color: var(--muted); }
+  .todo li { list-style: "☐  "; margin-left: 1em; }
+  .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; background:#f6f7fa; border:1px solid var(--border); border-radius:6px; padding:1px 4px; }
+  .refs a { color: var(--accent); text-decoration: none; }
+  .refs a:hover { text-decoration: underline; }
+  .badge { font-size: 10px; border:1px solid var(--border); border-radius: 999px; padding: 2px 6px; color:#374151; }
+</style>
+</head>
+<body>
+  <h1>AI 公司软件基础设施｜一页纸清单 <span class="badge">按 OpenAI “Preparation” 思路</span></h1>
+  <p class="muted">从「数据 → 训练 → 评测/对齐 → RAG → 推理服务 → 治理/观测」的主干出发，每层配一条“最小可落地任务（TODO）”。</p>
+
+  <h2>A. 起步阅读（对齐价值观 & 技术地基）</h2>
+  <ul>
+    <li>OpenAI Interview Guide · <b>Preparation</b>；OpenAI Charter；近期研究与博客</li>
+    <li>技术基础：<i>Deep Learning (Goodfellow)</i>；<i>Spinning Up in Deep RL</i>（策略梯度/优势函数/实现直觉）</li>
+  </ul>
+
+  <h2>B. 分层地图（从底座到上线）</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>0) 计算与编排</h3>
+      <ul>
+        <li>Kubernetes（部署/伸缩/作业编排）</li>
+        <li>HPC/队列：Slurm；分布式运行时：Ray</li>
+      </ul>
+      <ul class="todo">
+        <li>起一套本地 k8s，跑一个 <span class="kbd">Job</span> 训练任务</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>1) 数据与特征</h3>
+      <ul>
+        <li>采集/加工：Kafka（流）、Spark（批/流）、Airflow（DAG）</li>
+        <li>Feature Store：Feast（离线/在线一致）</li>
+      </ul>
+      <ul class="todo">
+        <li>用 Airflow 触发 Spark 任务，将样本写入 Kafka 主题</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>2) 训练与实验平台</h3>
+      <ul>
+        <li>并行与显存：PyTorch FSDP、DeepSpeed ZeRO、Megatron-LM（TP/PP/EP）</li>
+        <li>实验追踪/登记：任一 Model Registry</li>
+      </ul>
+      <ul class="todo">
+        <li>把单机脚本改为 FSDP/ZeRO，记录显存/吞吐对比</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>3) 后训练与评测（对齐）</h3>
+      <ul>
+        <li>指令微调 / RLHF / RLAIF</li>
+        <li>评测：OpenAI <i>Evals</i>（离线回归 + 线上 A/B）</li>
+      </ul>
+      <ul class="todo">
+        <li>克隆 Evals，跑一个最小评测并写“通过阈值”</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>4) 检索增强（RAG）</h3>
+      <ul>
+        <li>向量库：FAISS / Milvus / Pinecone</li>
+        <li>流程：检索 Top‑k → 重排 → 拼接上下文 → 推理</li>
+      </ul>
+      <ul class="todo">
+        <li>做一个 100k 文档的向量检索 Demo（含元数据过滤）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>5) 推理服务与网关</h3>
+      <ul>
+        <li>高吞吐推理：Triton / TensorRT‑LLM / vLLM（KV Cache、连续批处理）</li>
+        <li>网关：Envoy（限流/熔断/路由）+ gRPC；鉴权：OAuth2</li>
+      </ul>
+      <ul class="todo">
+        <li>以 Triton 或 vLLM 部署一个模型，打出 QPS / p95</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>6) 安全与模型治理</h3>
+      <ul>
+        <li>System Cards（o3 / o4‑mini / GPT‑4o 等）</li>
+        <li>Preparedness Framework（前沿能力与风险门槛）</li>
+      </ul>
+      <ul class="todo">
+        <li>选 1 份系统卡，写“风险 → 缓解 → 评测”的上线清单</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>7) 可观测性 & SRE/FinOps</h3>
+      <ul>
+        <li>采集标准：OpenTelemetry（Trace/Metrics/Logs）</li>
+        <li>监控/告警：Prometheus；可视化：Grafana</li>
+      </ul>
+      <ul class="todo">
+        <li>为推理服务接入 OTel，Prometheus 抓取并在 Grafana 出 1 张延迟看板</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>C. 上线“守门指标”四件套</h2>
+  <ul>
+    <li><b>质量</b>：任务通过率 / 一致性（离线 Evals 基线 + 线上 A/B）</li>
+    <li><b>安全</b>：有害率 / 误伤率（对齐系统卡口径）</li>
+    <li><b>性能/成本</b>：p50/p95/p99、tokens/s、$/req、错误率/超时率</li>
+    <li><b>可观测</b>：Trace-Log 关联、关键告警、SLO/SLA 与回滚阈值</li>
+  </ul>
+
+  <h2>D. 7 天最小落地（每天 60–90 分钟）</h2>
+  <ol>
+    <li>读 Preparation & Charter，写 5 句“价值观电梯稿”</li>
+    <li>Airflow→Spark→Kafka 跑一条离线→流的样本管道</li>
+    <li>把训练脚本改 FSDP/ZeRO，记录显存/吞吐对比</li>
+    <li>RAG Demo（FAISS/Milvus/Pinecone）：Top‑k→重排→拼 Prompt</li>
+    <li>用 Evals 跑 1 个评测并写“通过阈值/退场标准”</li>
+    <li>Triton/vLLM 起推理服务，测 QPS/p95 并记录成本</li>
+    <li>前置 Envoy + gRPC + OAuth2，接 OTel/Prom/Grafana 看板</li>
+  </ol>
+
+  <h2>参考资料（官方/权威入口，便于继续）</h2>
+  <div class="refs">
+    <ul>
+      <li>OpenAI：Interview Guide · Preparation、Charter、System Cards、Preparedness、Evals/Cookbook</li>
+      <li>基础设施：Kubernetes、Kafka、Spark、Airflow、Feast</li>
+      <li>训练并行：PyTorch FSDP、DeepSpeed ZeRO、Megatron‑LM</li>
+      <li>RAG/向量：FAISS、Milvus、Pinecone</li>
+      <li>推理与网关：Triton / TensorRT‑LLM / vLLM、Envoy、gRPC、OAuth2</li>
+      <li>可观测：OpenTelemetry、Prometheus、Grafana</li>
+    </ul>
+  </div>
+
+  <p class="muted">Tips：每层只要有一个“可运行的最小例子 + 守门指标”，就已经从“知道”跨到“能做”。</p>
+</body>
+</html>
